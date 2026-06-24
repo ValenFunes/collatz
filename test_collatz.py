@@ -1,3 +1,5 @@
+import subprocess
+import sys
 import pytest
 from collatz import collatz_sequence, evaluar_rango
 
@@ -59,3 +61,50 @@ def test_rango_valido_contiene_todas_las_claves():
     """El resultado debe tener una entrada por cada n en el rango."""
     resultado = evaluar_rango(1, 5)
     assert set(resultado.keys()) == {1, 2, 3, 4, 5}
+    
+    
+def run(args):
+    """Helper para ejecutar collatz.py como proceso externo."""
+    result = subprocess.run(
+        [sys.executable, "collatz.py"] + args,
+        capture_output=True,
+        text=True
+    )
+    return result
+
+def test_main_sin_argumentos():
+    """Sin args debe mostrar el uso y salir con código 1."""
+    r = run([])
+    assert r.returncode == 1
+    assert "Uso:" in r.stdout
+
+def test_main_argumentos_de_mas():
+    """Más de 2 args debe mostrar el uso y salir con código 1."""
+    r = run(["1", "10", "99"])
+    assert r.returncode == 1
+    assert "Uso:" in r.stdout
+
+def test_main_argumento_no_entero():
+    """Args no enteros deben mostrar error y salir con código 1."""
+    r = run(["abc", "10"])
+    assert r.returncode == 1
+    assert "enteros" in r.stdout
+
+def test_main_flujo_feliz():
+    """Ejecución válida debe mostrar secuencias y salir con código 0."""
+    r = run(["1", "5"])
+    assert r.returncode == 0
+    assert "n=" in r.stdout
+
+def test_main_validacion_rango_invalido():
+    """Rango inválido debe mostrar error de validación y salir con código 1."""
+    r = run(["10", "1"])
+    assert r.returncode == 1
+    assert "validación" in r.stdout
+
+# ── Línea faltante en evaluar_rango ───────────────────────────────────────
+
+def test_rango_rechaza_hasta_cero():
+    """'hasta' <= 0 debe lanzar ValueError."""
+    with pytest.raises(ValueError):
+        evaluar_rango(1, 0)
